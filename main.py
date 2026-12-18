@@ -24,6 +24,14 @@ enemy1_y = 383
 enemy1_x_change = -6
 
 
+# Fireball
+fireball_x = 135
+fireball_y = 365
+fireball_x_change = 6
+# "ready" means fireball is ready to be fired, "fire" means fireball is currently moving
+fireball_state = "ready"
+
+
 # creating the screen
 screen = pygame.display.set_mode((WIDTH, HEIGHT))
 
@@ -45,6 +53,11 @@ ground_x1, ground_x2 = 0, WIDTH
 sky_speed = 0.5
 trees_speed = 2.0
 ground_speed = 5.0
+
+# Loading fireball image
+fireball_img = pygame.image.load("fireball.png").convert_alpha()
+fireball_img = pygame.transform.scale(fireball_img, (120, 120))
+
 
 # Caption and Icon
 
@@ -94,8 +107,28 @@ enemy1_frame_index = 0
 enemy1_anim_timer = 0
 enemy1_anim_delay = 95  # milliseconds between frames
 
+# Magic energy bar calculation
+magic_energy = 0
+max_magic_energy = 8000  # milliseconds to fully charge
+magic_energy_status = "charging"  # "charging" or "full"
+
+
+def magic_meter(dt, magic_energy, max_magic_energy, magic_energy_status):
+    if magic_energy_status == "charging":
+        magic_energy += dt
+        if magic_energy >= max_magic_energy:
+            magic_energy = max_magic_energy
+            magic_energy_status = "full"
+    return magic_energy, magic_energy_status
+
 
 clock = pygame.time.Clock()
+
+
+def fire(fireball_state):
+    fireball_state = "fire"
+
+    return fireball_state
 
 
 def player(x, y, frame):
@@ -125,8 +158,8 @@ def update_draw_layer(target_screen, img, x1, x2, speed, width, y=0):
     if x2 <= -width:
         x2 = x2 + width * 2
 
-    screen.blit(img, (x1, y))
-    screen.blit(img, (x2, y))
+    target_screen.blit(img, (x1, y))
+    target_screen.blit(img, (x2, y))
 
     return x1, x2
 
@@ -138,6 +171,10 @@ while running:
     dt = clock.tick(60)
     screen.fill((16, 22, 48))
 
+    magic_energy, magic_energy_status = magic_meter(
+        dt, magic_energy, max_magic_energy, magic_energy_status)
+    # print(f"Magic Energy: {magic_energy}, Status: {magic_energy_status}")
+
     for event in pygame.event.get():
         if event.type == pygame.QUIT:
             running = False
@@ -146,6 +183,10 @@ while running:
             if event.key == pygame.K_SPACE and is_grounded:
                 player_y_velocity = jump_stength
                 is_grounded = False
+            if event.key == pygame.K_x and magic_energy_status == "full" and is_grounded:
+                fireball_state = fire(fireball_state)
+                magic_energy = 0
+                magic_energy_status = "charging"
 
     # Draw background
     sky_x1, sky_x2 = update_draw_layer(
@@ -162,6 +203,14 @@ while running:
         player_y = ground_y
         player_y_velocity = 0
         is_grounded = True
+
+    if fireball_state == "fire" and fireball_x < WIDTH + 20:
+        screen.blit(fireball_img, (fireball_x, fireball_y))
+        fireball_x += fireball_x_change
+
+    elif fireball_state == "fire" and fireball_x >= WIDTH + 20:
+        fireball_x = 135
+        fireball_state = "ready"
 
     # Player running animation
     if is_grounded:
