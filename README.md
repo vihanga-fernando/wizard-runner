@@ -9,11 +9,11 @@ You play a wizard sprinting through a dark land, jumping over monsters and using
 
 - [x] Wizard character with jump and gravity
 - [x] Ground monsters of different sizes
-- [ ] Flying monsters that appear later in a run
-- [ ] Speed that increases over time
+- [x] Flying monsters that appear later in a run
+- [x] Speed that increases over time
 - [x] Magic energy bar that fills while you survive
 - [x] Fireball: destroys monsters it hits
-- [ ] Shield: protects you for 5 seconds
+- [x] Shield: protects you for 5 seconds
 - [ ] Menu, game over screen and session high score
 
 ## How to run
