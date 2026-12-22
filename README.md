@@ -8,11 +8,11 @@ You play a wizard sprinting through a dark land, jumping over monsters and using
 ## Features
 
 - [x] Wizard character with jump and gravity
-- [ ] Ground monsters of different sizes
+- [x] Ground monsters of different sizes
 - [ ] Flying monsters that appear later in a run
 - [ ] Speed that increases over time
-- [ ] Magic energy bar that fills while you survive
-- [ ] Fireball: destroys monsters it hits
+- [x] Magic energy bar that fills while you survive
+- [x] Fireball: destroys monsters it hits
 - [ ] Shield: protects you for 5 seconds
 - [ ] Menu, game over screen and session high score
 
@@ -39,9 +39,9 @@ python main.py
 
 ## Roadmap
 
-- [ ] Core movement and obstacles
+- [x] Core movement and obstacles
 - [ ] Collisions and game over
-- [ ] Magic abilities
+- [x] Magic abilities
 - [ ] Menus and HUD
 - [ ] Final art and polish
 
