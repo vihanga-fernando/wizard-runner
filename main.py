@@ -2,6 +2,7 @@ import pygame
 import random
 import os
 import json
+import sys
 
 # Initialization
 pygame.init()
@@ -12,6 +13,25 @@ try:
     pygame.mixer.init()
 except pygame.error:
     sound_enabled = False
+
+
+def resource_path(relative_path):
+    if getattr(sys, "frozen", False) and hasattr(sys, "_MEIPASS"):
+        base_path = sys._MEIPASS
+    else:
+        base_path = os.path.dirname(os.path.abspath(__file__))
+    return os.path.join(base_path, relative_path)
+
+
+def get_save_path(filename="highscore.json"):
+    if getattr(sys, "frozen", False):
+        base_dir = os.path.dirname(sys.executable)
+    else:
+        base_dir = os.path.dirname(os.path.abspath(__file__))
+    return os.path.join(base_dir, filename)
+
+
+HIGHSCORE = get_save_path("highscore.json")
 
 # variable declaration
 # Screen
@@ -26,7 +46,6 @@ game_pause = False
 
 game_over = False
 
-HIGHSCORE = "highscore.json"
 
 # Magic energy bar calculation
 magic_energy = 0
@@ -62,10 +81,10 @@ def load_sound(path, volume=0.5):
 
 
 sounds = {
-    "jump": load_sound("jump.wav", 0.45),
-    "shield": load_sound("shield.wav", 0.6),
-    "fireball": load_sound("fireball.wav", 0.55),
-    "gameover": load_sound("gameover.wav", 0.7)
+    "jump": load_sound(resource_path("jump.wav"), 0.45),
+    "shield": load_sound(resource_path("shield.wav"), 0.6),
+    "fireball": load_sound(resource_path("fireball.wav"), 0.55),
+    "gameover": load_sound(resource_path("gameover.wav"), 0.7)
 }
 
 
@@ -95,9 +114,9 @@ def save_highscore(score):
 
 
 def load_scale_img(img1, img2, img3, scale):
-    img_clo = pygame.image.load(img1).convert_alpha()
-    img_nor = pygame.image.load(img2).convert_alpha()
-    img_wid = pygame.image.load(img3).convert_alpha()
+    img_clo = pygame.image.load(resource_path(img1)).convert_alpha()
+    img_nor = pygame.image.load(resource_path(img2)).convert_alpha()
+    img_wid = pygame.image.load(resource_path(img3)).convert_alpha()
 
     img_clo = pygame.transform.scale(img_clo, (scale, scale))
     img_nor = pygame.transform.scale(img_nor, (scale, scale))
@@ -180,7 +199,8 @@ class FireBall:
         self.state = "ready"
 
         # Loading fireball image
-        self.img = pygame.image.load("fireball.png").convert_alpha()
+        self.img = pygame.image.load(
+            resource_path("fireball.png")).convert_alpha()
         self.img = pygame.transform.scale(self.img, (120, 120))
 
         # Assigning invisible boxes around fireball for collision detection
@@ -200,7 +220,8 @@ class Shield:
         self.blinks = blinks
 
         # Loading shield image
-        self.img = pygame.image.load("shield.png").convert_alpha()
+        self.img = pygame.image.load(
+            resource_path("shield.png")).convert_alpha()
         self.img = pygame.transform.scale(self.img, (135, 135))
 
         # Assigning invisible boxes around shield for collision detection
@@ -253,13 +274,13 @@ class ParallaxLayer():
 
 
 # Loading background images
-sky_img = pygame.image.load("bg_sky.jpeg").convert()
+sky_img = pygame.image.load(resource_path("bg_sky.jpeg")).convert()
 sky_img = pygame.transform.scale(sky_img, (WIDTH, HEIGHT))
 
-trees_img = pygame.image.load("bg_trees.png").convert_alpha()
+trees_img = pygame.image.load(resource_path("bg_trees.png")).convert_alpha()
 trees_img = pygame.transform.scale(trees_img, (WIDTH, HEIGHT))
 
-ground_img = pygame.image.load("bg_ground.png").convert_alpha()
+ground_img = pygame.image.load(resource_path("bg_ground.png")).convert_alpha()
 ground_img = pygame.transform.scale(ground_img, (WIDTH, HEIGHT))
 
 # Background scrolling positions and speeds
@@ -314,7 +335,8 @@ ground = ParallaxLayer(ground_img, ground_x1, ground_x2, ground_speed)
 
 
 # Loading title screen
-tit_screen_img = pygame.image.load("title_screen.jpeg").convert()
+tit_screen_img = pygame.image.load(
+    resource_path("title_screen.jpeg")).convert()
 tit_screen_img = pygame.transform.scale(tit_screen_img, (WIDTH, HEIGHT))
 
 
@@ -324,7 +346,7 @@ tit_screen_img = pygame.transform.scale(tit_screen_img, (WIDTH, HEIGHT))
 pygame.display.set_caption("Wizard Runner")
 
 # Loading icon image
-icon = pygame.image.load("wizard.png")
+icon = pygame.image.load(resource_path("wizard.png"))
 
 # Assigning the icon image
 pygame.display.set_icon(icon)
