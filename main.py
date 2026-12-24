@@ -1,9 +1,17 @@
 import pygame
 import random
-import math
+import os
+import json
 
 # Initialization
 pygame.init()
+
+sound_enabled = True
+
+try:
+    pygame.mixer.init()
+except pygame.error:
+    sound_enabled = False
 
 # variable declaration
 # Screen
@@ -14,14 +22,24 @@ elapsed_ms = 0
 speed_multiplier = 1.0
 max_multiplier = 2.7
 
+game_pause = False
+
+game_over = False
+
+HIGHSCORE = "highscore.json"
+
 # Magic energy bar calculation
 magic_energy = 0
 max_magic_energy = 8000  # milliseconds to fully charge
 magic_energy_status = "charging"  # "charging" or "full"
 
+overlay = pygame.Surface((WIDTH, HEIGHT), pygame.SRCALPHA)
+
 title_font = pygame.font.SysFont(None, 36)
 
 hud_font = pygame.font.SysFont(None, 32)
+
+pause_font = pygame.font.SysFont(None, 85)
 
 ticks_ms = pygame.time.get_ticks()
 
@@ -33,6 +51,47 @@ screen = pygame.display.set_mode((WIDTH, HEIGHT))
 
 # Creating a clock object
 clock = pygame.time.Clock()
+
+
+def load_sound(path, volume=0.5):
+    if not sound_enabled or not os.path.exists(path):
+        return None
+    snd = pygame.mixer.Sound(path)
+    snd.set_volume(volume)
+    return snd
+
+
+sounds = {
+    "jump": load_sound("jump.wav", 0.45),
+    "shield": load_sound("shield.wav", 0.6),
+    "fireball": load_sound("fireball.wav", 0.55),
+    "gameover": load_sound("gameover.wav", 0.7)
+}
+
+
+def play_sound(name):
+    snd = sounds.get(name)
+    if snd is not None:
+        snd.play()
+
+
+def load_highscore():
+    if not os.path.exists(HIGHSCORE):
+        return 0
+    try:
+        with open(HIGHSCORE, "r") as f:
+            data = json.load(f)
+            return data.get("highscore", 0)
+    except (OSError, ValueError, TypeError):
+        return 0
+
+
+def save_highscore(score):
+    try:
+        with open(HIGHSCORE, "w") as f:
+            json.dump({"highscore": int(score)}, f, indent=2)
+    except OSError:
+        pass
 
 
 def load_scale_img(img1, img2, img3, scale):
@@ -130,28 +189,43 @@ class FireBall:
 
 # Creating Shield class
 class Shield:
-    def __init__(self):
+    def __init__(self, duration=6000, warn_duration=1800, blinks=3):
         self.x = 82
         self.y = 375
         # "inactive" means shield is turned off, "active" means shield is currently on
         self.state = "inactive"
         self.on_time = 0
+        self.duration = duration
+        self.warn_duration = warn_duration
+        self.blinks = blinks
 
         # Loading shield image
         self.img = pygame.image.load("shield.png").convert_alpha()
         self.img = pygame.transform.scale(self.img, (135, 135))
 
         # Assigning invisible boxes around shield for collision detection
-        self.rect = pygame.Rect(self.x, player.y, 135, 135)
+        self.rect = pygame.Rect(self.x, self.y, 135, 135)
 
     def timer(self, dt):
         self.on_time += dt
-        print(self.on_time)
-        if self.on_time >= 5000:
+        # print(self.on_time)
+        if self.on_time >= self.duration:
             self.state = "inactive"
             self.on_time = 0
 
         return self.state, self.on_time
+
+    def draw(self, target_screen, player_y):
+
+        warn_start = self.duration - self.warn_duration
+        if self.on_time >= warn_start:
+            cycle_ms = self.warn_duration / self.blinks
+            phase = (self.on_time - warn_start) % cycle_ms
+            # print(phase)
+            if phase < cycle_ms * 0.5:
+                return
+
+        target_screen.blit(self.img, (self.x, player_y))
 
 # Creating Parallax Layer class
 
@@ -164,14 +238,15 @@ class ParallaxLayer():
         self.speed = speed
         self.BASE_SPEED = speed
 
-    def update_draw_layer(self, target_screen, width, y=0):
-        self.x1 -= self.speed
-        self.x2 -= self.speed
+    def update_draw_layer(self, target_screen, width, game_pause, y=0):
+        if game_pause == False:
+            self.x1 -= self.speed
+            self.x2 -= self.speed
 
-        if self.x1 <= -width:
-            self.x1 = self.x1 + width * 2
-        if self.x2 <= -width:
-            self.x2 = self.x2 + width * 2
+            if self.x1 <= -width:
+                self.x1 = self.x1 + width * 2
+            if self.x2 <= -width:
+                self.x2 = self.x2 + width * 2
 
         target_screen.blit(self.img, (self.x1, y))
         target_screen.blit(self.img, (self.x2, y))
@@ -195,6 +270,9 @@ ground_x1, ground_x2 = 0, WIDTH
 sky_speed = 0.5
 trees_speed = 2.0
 ground_speed = 5.0
+
+highscore = load_highscore()
+highscore_saved = False
 
 
 # Creating player object
@@ -253,7 +331,7 @@ pygame.display.set_icon(icon)
 
 
 def magic_meter(dt, magic_energy, max_magic_energy, magic_energy_status):
-    if magic_energy_status == "charging":
+    if magic_energy_status == "charging" and shield.state == "inactive" and fireball.state == "ready":
         magic_energy += dt
         if magic_energy >= max_magic_energy:
             magic_energy = max_magic_energy
@@ -315,7 +393,7 @@ def respawn_enemy(current_enemy):
 
 
 def reset_run():
-    global elapsed_ms, speed_multiplier, magic_energy, magic_energy_status, current_enemy
+    global elapsed_ms, speed_multiplier, magic_energy, magic_energy_status, current_enemy, highscore, highscore_saved
 
     elapsed_ms = 0
     speed_multiplier = 1.0
@@ -341,6 +419,127 @@ def reset_run():
     trees.speed = trees.BASE_SPEED
     ground.speed = ground.BASE_SPEED
 
+    highscore = load_highscore()
+    highscore_saved = False
+
+
+def pause(score, overlay, font1, font2, highscore, highscore_saved):
+    # Draw background
+    sky.update_draw_layer(screen, WIDTH, game_pause)
+    trees.update_draw_layer(screen, WIDTH, game_pause)
+    ground.update_draw_layer(screen, WIDTH, game_pause)
+
+    current_enemy.draw(current_enemy.x, current_enemy.y,
+                       current_enemy.run_frames[current_enemy.frame_index])
+
+    if shield.state == "active":
+        shield.draw(screen, player.y)
+
+    if fireball.state == "fire" and fireball.x < WIDTH + 20:
+        screen.blit(fireball.img, (fireball.x, fireball.y))
+
+    player.draw(player.x, player.y, player.run_frames[player.frame_index])
+    draw_magic_bar(screen, hud_font, magic_energy,
+                   max_magic_energy, magic_energy_status)
+    draw_score(screen, hud_font, score)
+
+    if game_over == False:
+        overlay.fill((8, 12, 24, 175))
+        screen.blit(overlay, (0, 0))
+        text = "Paused!"
+        text_surf = font1.render(text, True, (255, 255, 255))
+        screen.blit(text_surf, text_surf.get_rect(
+            center=(WIDTH//2, HEIGHT//2 - 66)))
+
+    if game_over == True:
+
+        overlay_color = (8, 12, 24, 175)
+        title_color = (255, 120, 120)
+        score_color = (255, 244, 214)
+        restart_text_color = (248, 250, 255)
+        exit_text_color = (248, 250, 255)
+
+        overlay.fill(overlay_color)
+        screen.blit(overlay, (0, 0))
+        title_surf = font1.render("Game Over!", True, title_color)
+        score_surf = font2.render(
+            f"Your Score: {score}", True, score_color)
+        highscore_surf = font2.render(
+            f"HighScore: {highscore}", True, score_color)
+        restart_surf = font2.render(
+            "Press Enter to restart", True, restart_text_color)
+        exit_surf = font2.render("Press esc to exit", True, exit_text_color)
+
+        screen.blit(title_surf, title_surf.get_rect(
+            center=(WIDTH//2, HEIGHT//2 - 130)))
+
+        if score >= highscore:
+            if highscore_saved == False:
+                save_highscore(score)
+                highscore = score
+                highscore_saved = True
+                # print("Reached")
+            # print(f"Reached score > highcore block")
+            best_score_surf = font2.render(
+                f"New Best! : {score}", True, score_color)
+            screen.blit(best_score_surf, best_score_surf.get_rect(
+                center=(WIDTH//2, HEIGHT//2 - 40)))
+        elif score < highscore:
+            # print("Reached score <= highscore block")
+            screen.blit(score_surf, score_surf.get_rect(
+                center=(WIDTH//2, HEIGHT//2 - 45)))
+            screen.blit(highscore_surf, highscore_surf.get_rect(
+                center=(WIDTH//2, HEIGHT//2 + 5)))
+
+        box_color = (20, 10, 158)
+        border_color = (8, 5, 51)
+
+        restart_rect = restart_surf.get_rect(
+            center=(WIDTH//2 - 175, HEIGHT//2 + 115))
+        restart_box = restart_rect.inflate(40, 60)
+        pygame.draw.rect(screen, box_color, restart_box, border_radius=12)
+        pygame.draw.rect(screen, border_color, restart_box,
+                         width=3, border_radius=12)
+        screen.blit(restart_surf, restart_rect.topleft)
+        exit_rect = exit_surf.get_rect(
+            center=(WIDTH//2 + 175, HEIGHT//2 + 115))
+        exit_box = exit_rect.inflate(40, 60)
+        pygame.draw.rect(screen, box_color, exit_box, border_radius=12)
+        pygame.draw.rect(screen, border_color, exit_box,
+                         width=3, border_radius=12)
+        screen.blit(exit_surf, exit_rect.topleft)
+    return highscore, highscore_saved
+
+
+def draw_magic_bar(target_screen, font, magic_energy, max_magic_energy, status):
+    x, y = 20, 18
+    width, height = 220, 22
+
+    ratio = min(1.0, magic_energy/max_magic_energy)
+    fill_width = (width - 4) * ratio
+
+    # Backing box
+    bg_rect = pygame.Rect(x, y, width, height)
+    pygame.draw.rect(target_screen, (14, 20, 38), bg_rect, border_radius=6)
+
+    # Fill color: charging blue vs ready cyan
+    fill_color = (56, 189, 248) if status == "full" else (59, 130, 246)
+    if fill_width > 0:
+        fill_rect = pygame.Rect(x+2, y+2, fill_width, height - 4)
+        pygame.draw.rect(target_screen, (fill_color),
+                         fill_rect, border_radius=4)
+
+    # Border (brighter when full)
+    border_color = (186, 230, 253) if status == "full" else (90, 110, 150)
+    pygame.draw.rect(target_screen, border_color,
+                     bg_rect, width=2, border_radius=6)
+
+    # small label next to the bar
+    label = "Magic Ready (Press X for fire / Press C for shield)" if status == "full" else "Magic"
+    text_color = (224, 242, 254) if status == "full" else (180, 198, 224)
+    label_surf = font.render(label, True, text_color)
+    target_screen.blit(label_surf, (x, y + height + 6))
+
 
 def title_screen(screen, tit_screen_img, font, ticks_ms):
     screen.blit(tit_screen_img, (0, 0))
@@ -354,7 +553,7 @@ def title_screen(screen, tit_screen_img, font, ticks_ms):
 
 
 def game_screen(events, dt):
-    global current_enemy, magic_energy, magic_energy_status, running
+    global current_enemy, magic_energy, magic_energy_status, running, game_pause, game_over
 
     screen.fill((16, 22, 48))
 
@@ -387,19 +586,22 @@ def game_screen(events, dt):
             if event.key == pygame.K_SPACE and player.is_grounded:
                 player.y_velocity = player.jump_strength
                 player.is_grounded = False
+                play_sound("jump")
             if event.key == pygame.K_x and magic_energy_status == "full" and player.is_grounded:
                 fireball.state = "fire"
                 magic_energy = 0
                 magic_energy_status = "charging"
+                play_sound("fireball")
             if event.key == pygame.K_c and magic_energy_status == "full" and player.is_grounded:
                 shield.state = "active"
                 magic_energy = 0
                 magic_energy_status = "charging"
+                play_sound("shield")
 
     # Draw background
-    sky.update_draw_layer(screen, WIDTH)
-    trees.update_draw_layer(screen, WIDTH)
-    ground.update_draw_layer(screen, WIDTH)
+    sky.update_draw_layer(screen, WIDTH, game_pause)
+    trees.update_draw_layer(screen, WIDTH, game_pause)
+    ground.update_draw_layer(screen, WIDTH, game_pause)
 
     player.y_velocity += player.gravity
     player.y += player.y_velocity
@@ -440,7 +642,7 @@ def game_screen(events, dt):
         fireball_hitbox = fireball.rect.inflate(-40, -30)
 
         if fireball_hitbox.colliderect(current_enemy_hitbox):
-            print("Collision detected!")
+            # print("Collision detected!")
             current_enemy, current_enemy_hitbox = respawn_enemy(current_enemy)
 
     elif fireball.state == "fire" and fireball.x >= WIDTH + 20:
@@ -449,31 +651,38 @@ def game_screen(events, dt):
 
     if shield.state == "active":
         shield.state, shield.on_time = shield.timer(dt)
-        screen.blit(shield.img, (shield.x, player.y))
+        shield.draw(screen, player.y)
 
         shield.rect.topleft = (shield.x, player.y)
         shield_hitbox = shield.rect.inflate(-10, -10)
 
         if shield_hitbox.colliderect(current_enemy_hitbox):
-            print("Player was protected by shield")
+            # print("Player was protected by shield")
             current_enemy, current_enemy_hitbox = respawn_enemy(current_enemy)
 
     if player_hitbox.colliderect(current_enemy_hitbox) and shield.state == "inactive":
-        print("Player hit by enemy!")
-        screen.fill((255, 0, 0))  # Flash red on collision
+        # print("Player hit by enemy!")
+        # screen.fill((255, 0, 0))  # Flash red on collision
+        game_pause = True
+        game_over = True
+        play_sound("gameover")
+        return running, score, game_pause, game_over
 
     player.draw(player.x, player.y, player.run_frames[player.frame_index])
 
     # pygame.draw.rect(screen, (0, 255, 0), player_hitbox)
+    draw_magic_bar(screen, hud_font, magic_energy,
+                   max_magic_energy, magic_energy_status)
 
     draw_score(screen, hud_font, score)
 
-    return running
+    return running, score, game_pause, game_over
 
 
 window_mode = "Title"
 
 current_enemy = select_current_enemy(enemy_list_simple, enemy_list_hard)
+
 
 running = True
 
@@ -485,8 +694,11 @@ while running:
     if window_mode == "Title":
         ticks_ms = pygame.time.get_ticks()
         title_screen(screen, tit_screen_img, title_font, ticks_ms)
-    elif window_mode == "Game":
-        running = game_screen(events, dt)
+    elif window_mode == "Game" and game_pause == False:
+        running, score, game_pause, game_over = game_screen(events, dt)
+    elif window_mode == "Game" and game_pause == True:
+        highscore, highscore_saved = pause(
+            score, overlay, pause_font, hud_font, highscore, highscore_saved)
 
     for event in events:
         if event.type == pygame.QUIT:
@@ -496,6 +708,19 @@ while running:
                 if window_mode == "Title":
                     reset_run()
                     window_mode = "Game"
+
+                if window_mode == "Game" and game_over == True:
+                    reset_run()
+                    game_over = False
+                    game_pause = False
+
+            if (event.key == pygame.K_ESCAPE) and (game_over == True):
+                running = False
+
+            if (game_pause == False) and (event.key == pygame.K_p) and window_mode == "Game":
+                game_pause = True
+            elif (game_pause == True) and (event.key == pygame.K_p) and (game_over == False):
+                game_pause = False
 
     pygame.display.update()
 
