@@ -28,6 +28,7 @@ python -m venv .venv
 .venv\Scripts\activate
 pip install pygame-ce
 python main.py
+```
 
 ## Controls
 
@@ -62,8 +63,8 @@ python main.py
 
 ## Art, audio, and licensing
 
-- **Code:** MIT License (see `LICENSE` if included).
-- **Art:** Most game art was generated with AI (Google Gemini) and is **not** covered by the MIT license; reuse is not permitted.
-  - Window icon: [Wizard icons created by Magnific - Flaticon](https://www.flaticon.com/free-icons/wizard)
-  - Monster icon: [Monster icons created by Flat Icons - Flaticon](https://www.flaticon.com/free-icons/monster)
-- **Audio:** Free sound effects sourced from [Mixkit](https://mixkit.co/).
+- **Code:** MIT License (see `LICENSE`).
+- **Art:** Most game art was generated with AI (Google Gemini) and is excluded from the MIT License (all rights reserved; do not reuse or redistribute separately).
+  - Window icon: [Wizard icons by Magnific on Flaticon](https://www.flaticon.com/free-icons/wizard)
+  - Monster icon: [Monster icons by Flat Icons on Flaticon](https://www.flaticon.com/free-icons/monster)
+- **Audio:** Sound effects sourced from [Mixkit](https://mixkit.co/) under their respective terms (not covered by the MIT License).
