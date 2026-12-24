@@ -3,7 +3,7 @@
 A 2D endless runner built with Python and pygame-ce, inspired by Chrome's offline dino game.
 You play a wizard sprinting through a dark land, jumping over monsters and using magic to survive.
 
-> 🚧 Work in progress. I'm building this to learn game development, and I commit progress regularly.
+> ✅ Completed v1.0. Built to practice Python, OOP, game loops, and Git workflows.
 
 ## Features
 
@@ -13,8 +13,9 @@ You play a wizard sprinting through a dark land, jumping over monsters and using
 - [x] Speed that increases over time
 - [x] Magic energy bar that fills while you survive
 - [x] Fireball: destroys monsters it hits
-- [x] Shield: protects you for 5 seconds
-- [ ] Menu, game over screen and session high score
+- [x] Shield: protects you with a blink warning before expiring
+- [x] Title screen, pause overlay, game over screen, and persistent high score (`highscore.json`)
+- [x] Sound effects (`jump.wav`, `shield.wav`, `fireball.wav`, `gameover.wav`)
 
 ## How to run
 
@@ -36,14 +37,16 @@ python main.py
 | X     | Fireball (full bar) |
 | C     | Shield (full bar)   |
 | P     | Pause               |
+| Enter | Start/Restart       |
+| Esc   | Exit (Game Over)    |
 
 ## Roadmap
 
 - [x] Core movement and obstacles
-- [ ] Collisions and game over
+- [x] Collisions and game over
 - [x] Magic abilities
-- [ ] Menus and HUD
-- [ ] Final art and polish
+- [x] Menus and HUD
+- [x] Final art and polish
 
 ## What I'm learning
 
@@ -57,7 +60,10 @@ python main.py
 - Python 3
 - [pygame-ce](https://github.com/pygame-community/pygame-ce)
 
-## Art and licensing
+## Art, audio, and licensing
 
-- **Code:** MIT License (see `LICENSE`).
-- **Art:** The game art was generated with AI (Google Gemini). It is **not** covered by the MIT license, and I do not grant permission to reuse it.
+- **Code:** MIT License (see `LICENSE` if included).
+- **Art:** Most game art was generated with AI (Google Gemini) and is **not** covered by the MIT license; reuse is not permitted.
+  - Window icon: [Wizard icons created by Magnific - Flaticon](https://www.flaticon.com/free-icons/wizard)
+  - Monster icon: [Monster icons created by Flat Icons - Flaticon](https://www.flaticon.com/free-icons/monster)
+- **Audio:** Free sound effects sourced from [Mixkit](https://mixkit.co/).
